@@ -1,0 +1,28 @@
+name: Feature request
+description: Suggest a change or an addition.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you are trying to do
+      description: The problem first, not the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+    validations:
+      required: false
+  - type: markdown
+    attributes:
+      value: |
+        This tool fetches and decodes files Dukascopy publishes; it does not redistribute data and is not a Dukascopy client.
+        Requests that need either are out of scope.

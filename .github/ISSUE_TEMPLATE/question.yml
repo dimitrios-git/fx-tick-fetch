@@ -1,0 +1,25 @@
+name: Question
+description: How do I do something with the tool, or what does a message or a document mean?
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A question is welcome: it shows where the README or the messages are unclear.
+        **Never paste AWS credentials or Dukascopy data files** here.
+        In an AWS error message, `arn:aws:iam::123456789012:user/name` holds your account number and
+        user name: replace them with `<account>` and `<user>` before you paste it.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What you want to do, what you tried, and what you saw.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: fx-tick-fetch version
+      description: Output of `fx-tick-fetch --version`, if you have it installed.
+    validations:
+      required: false

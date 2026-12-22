@@ -1,0 +1,41 @@
+name: The bucket no longer matches the docs
+description: Dukascopy's bucket differs from what docs/data-format.md says.
+labels: [bucket-format]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The bucket and its layout belong to Dukascopy and can change without notice.
+        See [docs/data-format.md](https://github.com/dimitrios-git/fx-tick-fetch/blob/main/docs/data-format.md).
+        **Never paste AWS credentials or Dukascopy data files** here: keys, sizes and error messages are enough.
+        In an AWS error message, `arn:aws:iam::123456789012:user/name` holds your account number and
+        user name: replace them with `<account>` and `<user>` before you paste it.
+  - type: input
+    id: version
+    attributes:
+      label: fx-tick-fetch version
+      description: Output of `fx-tick-fetch --version`.
+    validations:
+      required: true
+  - type: input
+    id: key
+    attributes:
+      label: The key
+      description: The object key you looked at.
+      placeholder: USDJPY/2024/00/01_ticks.bi5
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What the docs say should be there
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What came back
+      description: The error, size, listing or checksum you got. Say when you saw it (date, UTC).
+      render: text
+    validations:
+      required: true

@@ -1,0 +1,32 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    labels: [dependencies, github-actions]
+    commit-message:
+      prefix: "ci"
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    labels: [dependencies, python]
+    # also the packages that only uv.lock names: the `audit` check reads all of them
+    allow:
+      - dependency-type: all
+    commit-message:
+      prefix: "build"
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]

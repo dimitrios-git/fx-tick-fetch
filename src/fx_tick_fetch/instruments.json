@@ -1,0 +1,77 @@
+{
+ "_about": "Price divisor per Dukascopy instrument folder: a stored price is an integer, price = integer / scale. Taken from the instrument metadata (decimalFactor) of the dukascopy-node package 1.49.0, MIT licence, https://github.com/Leo4815162342/dukascopy-node . Only these instruments are listed; for any other folder pass --scale and check the result against a price you know.",
+ "instruments": {
+  "AUDUSD": {
+   "name": "AUD/USD",
+   "scale": 100000
+  },
+  "EURAUD": {
+   "name": "EUR/AUD",
+   "scale": 100000
+  },
+  "EURGBP": {
+   "name": "EUR/GBP",
+   "scale": 100000
+  },
+  "EURJPY": {
+   "name": "EUR/JPY",
+   "scale": 1000
+  },
+  "EURUSD": {
+   "name": "EUR/USD",
+   "scale": 100000
+  },
+  "GBPJPY": {
+   "name": "GBP/JPY",
+   "scale": 1000
+  },
+  "GBPUSD": {
+   "name": "GBP/USD",
+   "scale": 100000
+  },
+  "NZDUSD": {
+   "name": "NZD/USD",
+   "scale": 100000
+  },
+  "USDCAD": {
+   "name": "USD/CAD",
+   "scale": 100000
+  },
+  "USDCHF": {
+   "name": "USD/CHF",
+   "scale": 100000
+  },
+  "USDJPY": {
+   "name": "USD/JPY",
+   "scale": 1000
+  },
+  "USDSEK": {
+   "name": "USD/SEK",
+   "scale": 100000
+  },
+  "XAGUSD": {
+   "name": "XAG/USD",
+   "scale": 1000
+  },
+  "XAUUSD": {
+   "name": "XAU/USD",
+   "scale": 1000
+  },
+  "DEUIDXEUR": {
+   "name": "DEU.IDX/EUR",
+   "scale": 1000
+  },
+  "USA30IDXUSD": {
+   "name": "USA30.IDX/USD",
+   "scale": 1000
+  },
+  "USA500IDXUSD": {
+   "name": "USA500.IDX/USD",
+   "scale": 1000
+  },
+  "USATECHIDXUSD": {
+   "name": "USATECH.IDX/USD",
+   "scale": 1000
+  }
+ }
+}

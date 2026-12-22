@@ -1,0 +1,54 @@
+name: Bug report
+description: The tool crashed, refused something it should not, or gave a wrong result.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never paste AWS credentials** (keys, session tokens, profile files) **or Dukascopy data files** here.
+        Output that includes a key such as `USDJPY/2024/00/01_ticks.bi5` is fine; the file itself is not.
+        In an AWS error message, `arn:aws:iam::123456789012:user/name` holds your account number and
+        user name: replace them with `<account>` and `<user>` before you paste it.
+  - type: input
+    id: version
+    attributes:
+      label: fx-tick-fetch version
+      description: Output of `fx-tick-fetch --version`.
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: Ubuntu 24.04, macOS 15, Windows 11
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: How it was installed, and its Python
+      description: pipx, uv tool or pip, and the Python the tool runs on (`pipx list` shows it for pipx; `python --version` for a pip install).
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command
+      description: The exact command you ran, as typed.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: The full output or traceback, and the exit code (`echo $?`; in PowerShell `$LASTEXITCODE`). Remove what identifies your AWS account (see the top of this form).
+      render: text
+    validations:
+      required: true

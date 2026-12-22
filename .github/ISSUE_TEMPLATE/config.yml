@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability (private)
+    url: https://github.com/dimitrios-git/fx-tick-fetch/security/advisories/new
+    about: Do not open a public issue for a vulnerability. See SECURITY.md.
+  - name: The bucket's file formats
+    url: https://github.com/dimitrios-git/fx-tick-fetch/blob/main/docs/data-format.md
+    about: What this project knows about Dukascopy's bucket, and how certain each statement is.
