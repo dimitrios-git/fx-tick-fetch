@@ -436,8 +436,8 @@ def execute(
             progress(result.downloaded, total, result.bytes)
 
     if jobs == 1 or total <= 1:
-        for u, size, etag in plan.fetch:
-            done(_download(u, size, etag, remote, store), etag)
+        for u, nbytes, etag in plan.fetch:
+            done(_download(u, nbytes, etag, remote, store), etag)
 
         return result
 
