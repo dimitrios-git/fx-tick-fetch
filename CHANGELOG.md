@@ -16,6 +16,12 @@ and the columns of the exported CSV may still change; such changes are listed un
   and how many only differ in their packing. Until now a changed file had to be deleted by
   hand.
 
+### Fixed
+
+- The README's Cost section is readable on PyPI again. PyPI typesets the text between two
+  dollar signs as math, which ran its sentences together; the amounts are now written
+  "USD 0.09".
+
 ## [0.1.0] - 2026-12-22
 
 First release.
