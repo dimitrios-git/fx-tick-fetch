@@ -167,7 +167,7 @@ all but a few; a folder with lowercase letters in it (`BAYGnDEEUR`) must be type
 |---|---|
 | `ping` | One cheap request: do your credentials work? |
 | `instruments [PATTERN]` | List the bucket's instrument folders (about 2,700: FX, metals, indices, commodities, bonds, crypto, stocks and ETFs), marking those with a built-in price scale. The list is saved in the store; `--refresh` asks the bucket again. |
-| `info INSTRUMENT` | When each kind of data starts, and what is newest. |
+| `info INSTRUMENT` | When the bucket says each kind of data starts (real data can lie [earlier](https://github.com/dimitrios-git/fx-tick-fetch/blob/main/docs/coverage.md#the-buckets-start-dates)), and what is newest. |
 | `ticks INSTRUMENT START END` | Fetch every tick of the days. |
 | `candles INSTRUMENT START END` | Fetch candles: `--timeframe 1m` (default), `1h` or `1d`; `--side BID`, `ASK` or `both` (default). |
 | `export ticks\|candles INSTRUMENT START END` | Decode what is held into CSV, to standard output or `--out FILE`. Fetches nothing: files of the range that are not held are named on standard error, and the exit code is still 0 (`gaps` is the check). |
@@ -203,17 +203,17 @@ price is AWS's and it changes, so this section gives a measured example and the 
 not a promise. AWS's own pages: <https://aws.amazon.com/s3/pricing/> and
 <https://docs.aws.amazon.com/AmazonS3/latest/userguide/RequesterPaysBuckets.html>.
 
-**Two real examples, measured December 2026.** The first you can reproduce, without
+**Two real examples.** The first, measured in December 2026, you can reproduce, without
 downloading anything, with
 `fx-tick-fetch ticks USDJPY 2003-05-04 2026-12-06 --dry-run --max-mb 100000`. The second was
-downloaded in full, in 55 minutes: twenty instruments (currency pairs, gold, Bitcoin, four
-indices, eleven stocks), each with its ticks and its minute, hourly and daily candles of both
-sides.
+downloaded in full: fifty instruments (thirteen currency pairs, metals, oil, gas and
+cryptocurrencies, eight indices, twenty-one stocks), each with its ticks and its minute,
+hourly and daily candles of both sides. The downloads took under three hours in all.
 
 | What | Files | Size | Requests | With transfer at USD 0.02/GB | With transfer at USD 0.09/GB |
 |---|---|---|---|---|---|
 | Every tick of USD/JPY since 2003 | 7,372 | 2.17 GB | 7,372 GET, 284 listings | about **USD 0.05** in all | about **USD 0.20** in all |
-| The whole history of twenty instruments | 292,735 | 24.07 GB | 292,735 GET, 11,502 listings | about **USD 0.66** in all | about **USD 2.34** in all |
+| The whole history of fifty instruments | 813,469 | 55.58 GB | 813,469 GET, about 31,400 listings | about **USD 1.59** in all | about **USD 5.48** in all |
 
 Which instruments, from when to when the bucket has each kind of file for them, and what the
 download showed:

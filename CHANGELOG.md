@@ -18,6 +18,10 @@ and the columns of the exported CSV may still change; such changes are listed un
 
 ### Fixed
 
+- The documentation said, or took for granted, that the bucket's own start dates (what
+  `info` prints) are where an instrument's data starts. Real data lies before several of them:
+  a year of ticks for some indices. `docs/coverage.md` now covers fifty instruments, with
+  each history read from its files, and `docs/caveats.md` says to ask from earlier.
 - The README's Cost section is readable on PyPI again. PyPI typesets the text between two
   dollar signs as math, which ran its sentences together; the amounts are now written
   "USD 0.09".
