@@ -210,34 +210,34 @@ downloaded in full, in 55 minutes: twenty instruments (currency pairs, gold, Bit
 indices, eleven stocks), each with its ticks and its minute, hourly and daily candles of both
 sides.
 
-| What | Files | Size | Requests | With transfer at $0.02/GB | With transfer at $0.09/GB |
+| What | Files | Size | Requests | With transfer at USD 0.02/GB | With transfer at USD 0.09/GB |
 |---|---|---|---|---|---|
-| Every tick of USD/JPY since 2003 | 7,372 | 2.17 GB | 7,372 GET, 284 listings | about **$0.05** in all | about **$0.20** in all |
-| The whole history of twenty instruments | 292,735 | 24.07 GB | 292,735 GET, 11,502 listings | about **$0.66** in all | about **$2.34** in all |
+| Every tick of USD/JPY since 2003 | 7,372 | 2.17 GB | 7,372 GET, 284 listings | about **USD 0.05** in all | about **USD 0.20** in all |
+| The whole history of twenty instruments | 292,735 | 24.07 GB | 292,735 GET, 11,502 listings | about **USD 0.66** in all | about **USD 2.34** in all |
 
 Which instruments, from when to when the bucket has each kind of file for them, and what the
 download showed:
 [docs/coverage.md](https://github.com/dimitrios-git/fx-tick-fetch/blob/main/docs/coverage.md).
 
 Two rates apply, depending on where the files go. To a computer outside AWS (your own
-machine), AWS's list price for data leaving AWS for the internet is about $0.09 per GB. To a
-machine in another AWS region it is about $0.02 per GB, which is the figure Dukascopy's wiki
-works with (its own EUR/USD example: 2.6 GB for about $0.06). AWS's pricing page lists the
-first 100 GB per month to the internet as free, pooled across an account's services. On the
+machine), AWS's list price for data leaving AWS for the internet is about USD 0.09 per GB. To
+a machine in another AWS region it is about USD 0.02 per GB, which is the figure Dukascopy's
+wiki works with (its own EUR/USD example: 2.6 GB for about USD 0.06). AWS's pricing page lists
+the first 100 GB per month to the internet as free, pooled across an account's services. On the
 one account where it was looked at, in December 2026, that allowance covered this bucket's
-files: the bill's line for 27 GB of them read "$0.000 per GB - data transfer out under the
-monthly global free tier", and only the requests were charged. Do not count on it for an
-account that uses the allowance elsewhere, or past 100 GB.
-Requests are cheap: roughly $0.0004 per 1,000 GET and $0.005 per 1,000 listings. The current
-rates are on AWS's pricing page under Europe (Ireland), the bucket's region, whichever region
-you are in. A "GB" here is 2^30 bytes, the unit AWS's S3 pricing page defines for storage, and
-a "MB" 2^20.
+files: the bill's line for 27 GB of them read
+`$0.000 per GB - data transfer out under the monthly global free tier`, and only the requests
+were charged. Do not count on it for an account that uses the allowance elsewhere, or past
+100 GB. Requests are cheap: roughly USD 0.0004 per 1,000 GET and USD 0.005 per 1,000 listings.
+The current rates are on AWS's pricing page under Europe (Ireland), the bucket's region,
+whichever region you are in. A "GB" here is 2^30 bytes, the unit AWS's S3 pricing page defines
+for storage, and a "MB" 2^20.
 
 So one liquid pair's whole tick history costs cents to a few tens of cents. Dukascopy's wiki
 puts the entire archive at about 400 GB in about 20 million files; at the wiki's rate that is
-about $16, at $0.09 per GB it is tens of dollars. The same pair's minute candles for the same
-years are about 70 MB (`candles USDJPY 2003-05-04 2026-12-06 --side BID --dry-run`), and its
-daily candles since 1986 are under 1 MB.
+about USD 16, at USD 0.09 per GB it is tens of dollars. The same pair's minute candles for the
+same years are about 70 MB (`candles USDJPY 2003-05-04 2026-12-06 --side BID --dry-run`), and
+its daily candles since 1986 are under 1 MB.
 
 What the tool does about it:
 
