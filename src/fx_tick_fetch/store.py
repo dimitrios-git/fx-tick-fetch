@@ -17,6 +17,7 @@ import contextlib
 import csv
 import datetime as dt
 import errno
+import hashlib
 import os
 import re
 import sys
@@ -30,6 +31,9 @@ from .layout import check_key, is_key
 
 __all__ = ["Store", "default_root", "home_expanded"]
 
+#: the folder of the store that holds the versions `verify --refetch` replaced. No
+#: instrument's folder has a dot in its name, so it is never taken for one
+REPLACED = ".replaced"
 #: a size in index.csv: -1 for "absent", or plain ASCII digits
 _SIZE = re.compile(r"-1|[0-9]{1,18}")
 #: the time in index.csv, in the form _stamp writes. Only the form is looked at, and only in
@@ -310,7 +314,23 @@ class Store:
 
     def store(self, key: str, data: bytes, etag: str) -> None:
         """Write atomically and read-only: a half-written file is never one we 'have'."""
-        target = self.path(key)
+        self._write(self.path(key), data)
+        self._record(key, len(data), etag)
+
+    def keep(self, key: str) -> Path:
+        """Copy a held file to ``.replaced/`` before it is fetched again, and return where the
+        copy is. It is named by its content, so the same version is kept once."""
+        try:
+            data = self.path(key).read_bytes()
+        except OSError as e:
+            raise StoreError(f"cannot read {self.path(key)}: {e.strerror or e}") from e
+        digest = hashlib.md5(data, usedforsecurity=False).hexdigest()[:12]
+        copy = self.root / REPLACED / f"{check_key(key)}.{digest}"
+        self._write(copy, data)
+
+        return copy
+
+    def _write(self, target: Path, data: bytes) -> None:
         target.parent.mkdir(parents=True, exist_ok=True)
         tmp = target.with_name(target.name + ".part")
         # a read-only leftover of a failed run: Windows refuses to delete it until it is writable
@@ -334,7 +354,6 @@ class Store:
             with contextlib.suppress(OSError):
                 tmp.unlink(missing_ok=True)
             raise
-        self._record(key, len(data), etag)
 
     def store_absent(self, key: str) -> None:
         self._record(check_key(key), -1, "")

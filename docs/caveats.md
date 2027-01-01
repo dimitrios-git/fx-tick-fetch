@@ -69,8 +69,8 @@ stocks tried, `NVDAUSUSD` and `TSLAUSUSD`, give prices of the right size with `-
   corrected, but the bucket's own dates show rewrites: in the listings examined, years of tick
   files were last written in July 2026, and files of early November 2026 were written again
   about a week later. Whether a rewrite changed the content is not known. `verify` compares
-  the files you hold with the bucket's checksums and tells you which have changed; it does not
-  re-download them.
+  the files you hold with the bucket's checksums and tells you which have changed, and with
+  `--refetch` fetches them again. A fetch alone never asks about a file you hold.
 - **Old files may be an older format.** The wiki warns that older files may count milliseconds
   from the start of the hour instead of the start of the day. The tick files examined for 2003,
   2012 and 2020 count from the start of the day. The decoder refuses a tick file whose times

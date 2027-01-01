@@ -18,8 +18,9 @@ from pathlib import Path
 from typing import IO, NoReturn
 
 from . import __version__
-from .checks import gaps, label, ranges, select_keys, verify
+from .checks import VerifyResult, gaps, label, plan_refetch, ranges, select_keys, verify
 from .cost import estimate, size
+from .decode import same_content
 from .errors import DecodeError, FetchError, NotFoundError, RemoteError, StoreError
 from .export import atomic_text_file, export_csv
 from .fetch import (
@@ -47,7 +48,7 @@ from .layout import (
     year_file_of,
 )
 from .remote import Remote, open_remote, without_credentials
-from .store import Store, home_expanded
+from .store import REPLACED, Store, home_expanded
 
 README = "https://github.com/dimitrios-git/fx-tick-fetch#readme"
 ISSUES = "https://github.com/dimitrios-git/fx-tick-fetch/issues"
@@ -635,6 +636,22 @@ def _superseded(store: Store, held: Sequence[str]) -> set[str]:
 
 def cmd_verify(a: argparse.Namespace, store: Store, make_remote: MakeRemote) -> int:
     _note_no_store(store)
+    if not a.refetch and (a.max_mb is not None or a.jobs is not None):
+        raise FetchError("--max-mb and --jobs go with --refetch: verify downloads nothing")
+    # a store that does not exist holds nothing to replace, and is not created for that
+    if not a.refetch or not store.root.exists():
+        return _verify(a, store, make_remote)[0]
+    with store.exclusive():
+        code, res, remote = _verify(a, store, make_remote)
+        if remote is None or not (res.changed or res.damaged or res.missing_local):
+            return code
+
+        return _refetch(a, store, remote, res)
+
+
+def _verify(
+    a: argparse.Namespace, store: Store, make_remote: MakeRemote
+) -> tuple[int, VerifyResult, Remote | None]:
     held = store.held()
     old = _superseded(store, held)
     held = [k for k in held if k not in old]
@@ -647,7 +664,8 @@ def cmd_verify(a: argparse.Namespace, store: Store, make_remote: MakeRemote) -> 
             seed = random.SystemRandom().randrange(1 << 32)
             say(f"random sample, seed {seed} (pass --seed {seed} to repeat it)")
     keys = select_keys(held, sample, seed)
-    res = verify(store, keys, None if a.offline else make_remote(store))
+    remote = None if a.offline else make_remote(store)
+    res = verify(store, keys, remote)
     where = "on disk" if a.offline else "on disk and against the bucket"
     say(
         f"checked {res.checked:,} of {files(len(held))} held {where}: {res.ok:,} fine, "
@@ -670,13 +688,65 @@ def cmd_verify(a: argparse.Namespace, store: Store, make_remote: MakeRemote) -> 
             say(f"  {title}: ... and {len(items) - 20:,} more")
     if res.unhashed:
         say(f"{files(res.unhashed)} could not be hashed (multipart or no ETag recorded)")
-    if res.changed or res.damaged or res.missing_local:
+    if not a.refetch and (res.changed or res.damaged or res.missing_local):
+        say("to replace a file that changed or is damaged: run verify again with --refetch")
+
+    return 1 if res.problems else 0, res, remote
+
+
+def _refetch(a: argparse.Namespace, store: Store, remote: Remote, res: VerifyResult) -> int:
+    """Replace what ``verify`` found wrong. The caller holds ``store.exclusive()``."""
+    plan = plan_refetch(res, remote)
+    # before anything is copied or downloaded
+    check_cap(plan, int((a.max_mb or DEFAULT_CAP / 1024 / 1024) * 1024 * 1024))
+    if not plan.fetch:
+        say("nothing to fetch again: the bucket does not list any of them")
+
+        return 1
+    changed = set(res.changed)
+    old = {u.key: store.keep(u.key) for u, _, _ in plan.fetch if u.key in changed}
+    say(f"fetching {files(len(plan.fetch))} again ({mb(plan.bytes)})")
+    if old:
+        say(f"the versions that changed are kept in {store.root / REPLACED}")
+    say(
+        estimate(plan.bytes, len(plan.fetch), plan.list_requests).describe(
+            plan.bytes, len(plan.fetch), plan.list_requests
+        )
+    )
+    try:
+        done = execute(
+            plan,
+            remote,
+            store,
+            jobs=a.jobs or 4,
+            progress=_progress,
+            finishing=_finishing,
+            lost=_lost,
+            abandon=_abandon,
+        )
+    except Abandoned as e:
+        _abandon(e.failure, e.dropped)
+    except (FetchError, OSError) as e:
+        _STOPPED_BY.append(e)
+        raise
+    say(f"downloaded {files(done.downloaded)} ({mb(done.bytes)})")
+    if done.unverified:
+        say(f"{files(done.unverified)} with a multipart ETag: size checked, hash not")
+    if old:
+        # one pair at a time: a bulk rewrite of the bucket changes thousands of files
+        same = [same_content(copy.read_bytes(), store.read(k) or b"", k) for k, copy in old.items()]
         say(
-            "to replace a file that changed or is damaged: delete it from the store folder "
-            "(it is read-only: rm -f) and fetch its day, month or year again"
+            f"of the {files(len(old))} that had changed: {same.count(False):,} with other "
+            f"records, {same.count(True):,} with the same records packed differently"
+            + (f", {same.count(None):,} that could not be unpacked" if None in same else "")
         )
 
-    return 1 if res.problems else 0
+    # gone from the bucket, or a key this tool does not write: still not what it should be
+    left = res.problems - len(plan.fetch)
+    if left:
+        say(f"{files(left)} left as {'it was' if left == 1 else 'they were'}")
+
+    return 1 if left else 0
 
 
 def cmd_gaps(a: argparse.Namespace, store: Store, make_remote: MakeRemote) -> int:
@@ -922,8 +992,30 @@ def build_parser() -> argparse.ArgumentParser:
     v.add_argument(
         "--seed", type=int, default=None, metavar="N", help="make a random sample repeatable"
     )
-    v.add_argument(
+    how = v.add_mutually_exclusive_group()
+    how.add_argument(
         "--offline", action="store_true", help="only check the files on disk (no request)"
+    )
+    how.add_argument(
+        "--refetch",
+        action="store_true",
+        help="fetch again what of the checked files changed in the bucket or is damaged, "
+        "keeping the changed versions in the store's .replaced folder",
+    )
+    v.add_argument(
+        "--max-mb",
+        type=positive_mb,
+        default=None,
+        metavar="N",
+        help="with --refetch: refuse, before downloading anything, if the files are more "
+        f"megabytes than this (default {DEFAULT_CAP // 1024 // 1024})",
+    )
+    v.add_argument(
+        "--jobs",
+        type=jobs_arg,
+        default=None,
+        metavar="N",
+        help=f"with --refetch: files downloaded at once, 1-{MAX_JOBS} (default 4)",
     )
 
     def span(p: argparse.ArgumentParser) -> None:
@@ -1089,7 +1181,9 @@ def main(argv: Sequence[str] | None = None, make_remote: MakeRemote = _open_remo
 
         return e.exit_code
     except KeyboardInterrupt as e:
-        fetching = a.cmd in ("ticks", "candles") and not a.dry_run
+        fetching = (a.cmd in ("ticks", "candles") and not a.dry_run) or (
+            a.cmd == "verify" and a.refetch
+        )
         # the failure this interrupt arrived on top of, if it did: it has not been reported
         failure = _STOPPED_BY[0] if _STOPPED_BY else _failure_behind(e)
         if fetching and failure is not None:

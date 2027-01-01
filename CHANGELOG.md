@@ -8,6 +8,14 @@ and the columns of the exported CSV may still change; such changes are listed un
 
 ## [Unreleased]
 
+### Added
+
+- `verify --refetch` fetches again every file it finds changed in the bucket, damaged or
+  missing on disk, under the same `--max-mb` cap as a fetch. A version that changed is kept in
+  the store's `.replaced/` folder, and the run says how many of those files hold other records
+  and how many only differ in their packing. Until now a changed file had to be deleted by
+  hand.
+
 ## [0.1.0] - 2026-12-22
 
 First release.

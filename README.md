@@ -172,7 +172,7 @@ all but a few; a folder with lowercase letters in it (`BAYGnDEEUR`) must be type
 | `candles INSTRUMENT START END` | Fetch candles: `--timeframe 1m` (default), `1h` or `1d`; `--side BID`, `ASK` or `both` (default). |
 | `export ticks\|candles INSTRUMENT START END` | Decode what is held into CSV, to standard output or `--out FILE`. Fetches nothing: files of the range that are not held are named on standard error, and the exit code is still 0 (`gaps` is the check). |
 | `stats` | What the store holds and how many requests were made. No request. |
-| `verify` | Are the held files intact on disk, and still what the bucket has? `--all`, `--sample N`, `--random --seed N`, `--offline`. |
+| `verify` | Are the held files intact on disk, and still what the bucket has? `--all`, `--sample N`, `--random --seed N`, `--offline`. `--refetch` fetches again what is not, and keeps the old version of what changed. |
 | `gaps ticks\|candles INSTRUMENT START END` | Which files of a range are held, known absent, or not held (files too new to fetch are listed apart and do not count). For candles: `--timeframe` and `--side` (default BID), as for `export`. No request. |
 
 `ticks` and `candles` also take `--dry-run` (list only, download nothing) and `--max-mb N`
@@ -289,8 +289,9 @@ What follows from it for prices and candles, when you use the data, is in
   day (daily candles) or last hour (hourly candles), whatever was traded.
 - **A daily bar is Dukascopy's own**: in the files examined it is not always the UTC calendar
   day.
-- **Published files are written again.** `verify` compares the files you hold with the
-  bucket's checksums and tells you which have changed; it does not re-download them.
+- **Published files are written again.** `ticks` and `candles` never ask about a file you
+  hold, so a rewritten one stays as it was. `verify` compares the files you hold with the
+  bucket's checksums and tells you which have changed; `verify --all --refetch` fetches them.
 - **`export` to standard output is not all-or-nothing.** A decode error halfway leaves the
   rows already written. `--out FILE` writes nothing on failure or Ctrl-C: no new file, and a
   file of that name from an earlier run is left as it was.

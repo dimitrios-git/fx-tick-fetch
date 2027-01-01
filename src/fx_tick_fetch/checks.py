@@ -11,11 +11,21 @@ from dataclasses import dataclass, field
 
 from .errors import FetchError
 from .export import day_candle_units
-from .layout import Unit, folder, listing_prefix, units, utc_today
+from .fetch import Plan
+from .layout import Unit, folder, listing_prefix, unit_of, units, utc_today
 from .remote import Remote
 from .store import Store
 
-__all__ = ["GapReport", "VerifyResult", "gaps", "label", "ranges", "select_keys", "verify"]
+__all__ = [
+    "GapReport",
+    "VerifyResult",
+    "gaps",
+    "label",
+    "plan_refetch",
+    "ranges",
+    "select_keys",
+    "verify",
+]
 
 
 @dataclass
@@ -33,6 +43,9 @@ class VerifyResult:
     #: files whose bytes could not be hashed (multipart or unknown ETag)
     unhashed: int = 0
     asked_bucket: bool = False
+    #: what the listings said, for the months that were asked about
+    listed: dict[str, tuple[int, str]] = field(default_factory=dict)
+    prefixes: set[str] = field(default_factory=set)
 
     @property
     def problems(self) -> int:
@@ -88,8 +101,9 @@ def verify(store: Store, keys: Sequence[str], remote: Remote | None) -> VerifyRe
 
     if remote is not None:
         res.asked_bucket = True
-        listed: dict[str, tuple[int, str]] = {}
-        for prefix in sorted({listing_prefix(k) for k in sound}):
+        listed = res.listed
+        res.prefixes = {listing_prefix(k) for k in sound}
+        for prefix in sorted(res.prefixes):
             listed.update(remote.list_prefix(prefix))
         for k in sound:
             size, etag, _ = store.index[k]
@@ -103,6 +117,30 @@ def verify(store: Store, keys: Sequence[str], remote: Remote | None) -> VerifyRe
     res.ok = len([k for k in sound if k not in bad_remote])
 
     return res
+
+
+def plan_refetch(res: VerifyResult, remote: Remote) -> Plan:
+    """What would replace the files ``verify`` found changed, damaged or missing on disk:
+    the bucket's current version of each. One it no longer lists is left as it is."""
+    wanted = [*res.changed, *res.damaged, *res.missing_local]
+    # a month whose only held files are damaged or missing was not listed yet
+    more = {listing_prefix(k) for k in wanted} - res.prefixes
+    for prefix in sorted(more):
+        res.listed.update(remote.list_prefix(prefix))
+    res.prefixes |= more
+    plan = Plan(units=[], list_requests=len(res.prefixes))
+
+    for key in wanted:
+        u, got = unit_of(key), res.listed.get(key)
+        if u is None:
+            continue
+        plan.units.append(u)
+        if got is None:
+            plan.missing.append(u)
+        else:
+            plan.fetch.append((u, *got))
+
+    return plan
 
 
 @dataclass

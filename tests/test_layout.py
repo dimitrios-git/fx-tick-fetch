@@ -25,6 +25,7 @@ from fx_tick_fetch.layout import (
     months,
     settled,
     tick_unit,
+    unit_of,
     units,
     utc_today,
     year_file_due,
@@ -994,3 +995,35 @@ def test_the_limit_counts_files_not_days_for_the_month_and_year_files(
     got = units(product, "EUR/USD", start, end, today=dt.date(2026, 12, 10))
 
     assert (end, len(got)) == (dt.date(1973, 10, 17), files)
+
+
+@pytest.mark.parametrize(
+    "unit",
+    [
+        tick_unit("EURUSD", dt.date(2022, 1, 31)),
+        minute_unit("EURUSD", "ASK", dt.date(2022, 12, 1)),
+        hour_unit("BAYGnDEEUR", "BID", 2022, 12),
+        day_unit_month("EURUSD", "ASK", 2022, 1),
+        day_unit_year("EURUSD", "BID", 1999),
+    ],
+    ids=lambda u: u.key,
+)
+def test_a_key_gives_back_its_unit(unit: Unit) -> None:
+    assert unit_of(unit.key) == unit
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "EURUSD",
+        "EURUSD/odd.bi5",
+        "EURUSD/2022/00/32_ticks.bi5",
+        "EURUSD/2022/12/01_ticks.bi5",
+        "EURUSD/2022/0/01_ticks.bi5",
+        "EURUSD/2022/00/MID_candles_hour_1.bi5",
+        "EURUSD/2022/00/01/BID_candles_min_1.bi5/extra",
+        "EURUSD/year/BID_candles_day_1.bi5",
+    ],
+)
+def test_a_key_the_tool_does_not_write_has_no_unit(key: str) -> None:
+    assert unit_of(key) is None

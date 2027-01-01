@@ -2371,6 +2371,200 @@ def test_verify_of_an_intact_store_against_the_bucket(run: Runner, data_dir: Pat
     assert bucket.gets == 0
 
 
+# ---- verify --refetch -------------------------------------------------------------------
+
+REVISED = ticks_file([(1, 100, 99, 1.0, 1.0)])
+
+
+def kept(data_dir: Path) -> dict[str, bytes]:
+    """The copies under .replaced, by their path without the content's name."""
+    root = data_dir / ".replaced"
+
+    return {
+        p.relative_to(root).as_posix().rsplit(".", 1)[0]: p.read_bytes()
+        for p in root.rglob("*")
+        if p.is_file()
+    }
+
+
+def test_refetch_replaces_a_changed_file_and_keeps_the_old_one(run: Runner, data_dir: Path) -> None:
+    bucket = hold_days(data_dir, 1, 2)
+    key = tick_unit(F, day(2)).key
+    bucket.objects[key] = REVISED
+
+    out = run("verify", "--all", "--refetch", remote=bucket)
+
+    assert out.code == 0
+    assert (data_dir / key).read_bytes() == REVISED
+    assert kept(data_dir) == {key: one_tick()}
+    assert bucket.requested == [key]
+    assert (
+        "of the 1 file that had changed: 1 with other records, 0 with the same records "
+        "packed differently\n" in out.out
+    )
+    assert "left as" not in out.out
+    assert run("verify", "--all", remote=bucket).code == 0
+
+
+def test_refetch_says_when_only_the_packing_differs(run: Runner, data_dir: Path) -> None:
+    bucket = hold_days(data_dir, 1)
+    key = tick_unit(F, day(1)).key
+    repacked = lzma.compress(lzma.decompress(one_tick()), format=lzma.FORMAT_ALONE, preset=0)
+    assert repacked != one_tick()
+    bucket.objects[key] = repacked
+
+    out = run("verify", "--refetch", remote=bucket)
+
+    assert out.code == 0
+    assert "0 with other records, 1 with the same records packed differently\n" in out.out
+
+
+def test_refetch_says_when_a_version_cannot_be_unpacked(run: Runner, data_dir: Path) -> None:
+    bucket = hold_days(data_dir, 1)
+    bucket.objects[tick_unit(F, day(1)).key] = b"not LZMA at all"
+
+    out = run("verify", "--refetch", remote=bucket)
+
+    assert out.code == 0
+    assert "differently, 1 that could not be unpacked\n" in out.out
+
+
+def test_refetch_fetches_damaged_and_missing_files_without_keeping_them(
+    run: Runner, data_dir: Path
+) -> None:
+    bucket = hold_days(data_dir, 1, 2)
+    damaged, missing = (tick_unit(F, day(d)).key for d in (1, 2))
+    (data_dir / damaged).chmod(0o644)
+    (data_dir / damaged).write_bytes(b"rubbish")
+    delete(data_dir / missing)
+
+    out = run("verify", "--refetch", remote=bucket)
+
+    assert out.code == 0
+    assert (data_dir / damaged).read_bytes() == one_tick()
+    assert (data_dir / missing).read_bytes() == one_tick()
+    assert kept(data_dir) == {}
+    assert bucket.lists == 1  # their month had no sound file, and is listed once
+    assert "had changed" not in out.out
+
+
+def test_refetch_leaves_a_file_the_bucket_no_longer_has(run: Runner, data_dir: Path) -> None:
+    bucket = hold_days(data_dir, 1, 2)
+    gone, revised = (tick_unit(F, day(d)).key for d in (1, 2))
+    del bucket.objects[gone]
+    bucket.objects[revised] = REVISED
+
+    out = run("verify", "--refetch", remote=bucket)
+
+    assert out.code == 1
+    assert (data_dir / gone).read_bytes() == one_tick()
+    assert (data_dir / revised).read_bytes() == REVISED
+    assert out.out.splitlines()[-1] == "1 file left as it was"
+
+
+def test_refetch_with_nothing_the_bucket_has_downloads_nothing(run: Runner, data_dir: Path) -> None:
+    bucket = hold_days(data_dir, 1)
+    key = tick_unit(F, day(1)).key
+    delete(data_dir / key)
+    del bucket.objects[key]
+
+    out = run("verify", "--refetch", remote=bucket)
+
+    assert out.code == 1
+    assert "nothing to fetch again: the bucket does not list any of them\n" in out.out
+    assert bucket.gets == 0
+
+
+def test_refetch_leaves_a_key_the_tool_does_not_write(run: Runner, data_dir: Path) -> None:
+    store = seeded(data_dir, {"EURUSD/odd.bi5": one_tick()})
+    delete(store.path("EURUSD/odd.bi5"))
+    bucket = FakeRemote({"EURUSD/odd.bi5": one_tick()})
+
+    out = run("verify", "--refetch", remote=bucket)
+
+    assert out.code == 1
+    assert bucket.gets == 0
+
+
+def test_refetch_of_an_intact_store_downloads_nothing(run: Runner, data_dir: Path) -> None:
+    bucket = hold_days(data_dir, 1, 2)
+
+    out = run("verify", "--refetch", remote=bucket)
+
+    assert out.code == 0
+    assert bucket.gets == 0
+    assert not (data_dir / ".replaced").exists()
+
+
+def test_refetch_over_the_cap_touches_nothing(run: Runner, data_dir: Path) -> None:
+    bucket = hold_days(data_dir, 1)
+    key = tick_unit(F, day(1)).key
+    bucket.objects[key] = REVISED
+
+    out = run("verify", "--refetch", "--max-mb", "0.00001", remote=bucket)
+
+    assert out.code == 3
+    assert "nothing was downloaded" in out.err
+    assert bucket.gets == 0
+    assert (data_dir / key).read_bytes() == one_tick()
+    assert not (data_dir / ".replaced").exists()
+
+
+def test_refetch_that_fails_keeps_the_old_file_and_can_be_run_again(
+    run: Runner, data_dir: Path
+) -> None:
+    bucket = hold_days(data_dir, 1)
+    key = tick_unit(F, day(1)).key
+    bucket.objects[key] = REVISED
+    bucket.fail_on = {key}
+
+    failed = run("verify", "--refetch", remote=bucket)
+    held_after_failure = (data_dir / key).read_bytes()
+    bucket.fail_on = set()
+    again = run("verify", "--refetch", remote=bucket)
+
+    assert (failed.code, held_after_failure) == (4, one_tick())
+    assert again.code == 0
+    assert kept(data_dir) == {key: one_tick()}
+
+
+def test_ctrl_c_during_a_refetch_says_how_to_carry_on(run: Runner, data_dir: Path) -> None:
+    class Interrupted(FakeRemote):
+        def get(self, key: str, max_bytes: int | None = None) -> bytes:
+            raise KeyboardInterrupt
+
+    hold_days(data_dir, 1)
+    bucket = Interrupted({tick_unit(F, day(1)).key: REVISED})
+
+    out = run("verify", "--refetch", remote=bucket)
+
+    assert out.code == 130
+    assert "run it again to carry on" in out.err
+
+
+def test_refetch_on_a_missing_store_creates_nothing(run: Runner, data_dir: Path) -> None:
+    out = run("verify", "--refetch", remote=FakeRemote({}))
+
+    assert out.code == 0
+    assert not data_dir.exists()
+
+
+@pytest.mark.parametrize("option", [["--max-mb", "5"], ["--jobs", "2"]])
+def test_verify_without_refetch_refuses_download_options(
+    run: Runner, data_dir: Path, option: list[str]
+) -> None:
+    hold_days(data_dir, 1)
+
+    out = run("verify", *option)
+
+    assert out.code == 2
+    assert "go with --refetch" in out.err
+
+
+def test_refetch_and_offline_exclude_each_other(capsys: pytest.CaptureFixture[str]) -> None:
+    assert "not allowed with" in parse_error(capsys, "verify", "--offline", "--refetch")
+
+
 def test_verify_offline_does_not_open_the_bucket(run: Runner, data_dir: Path) -> None:
     hold_days(data_dir, 1, 2)
 
@@ -3861,8 +4055,7 @@ def test_a_changed_file_is_replaced_by_deleting_it_and_fetching_again(
     assert found.code == 1
     assert f"  changed in the bucket: {key}" in found.out
     assert found.out.splitlines()[-1] == (
-        "to replace a file that changed or is damaged: delete it from the store folder (it is "
-        "read-only: rm -f) and fetch its day, month or year again"
+        "to replace a file that changed or is damaged: run verify again with --refetch"
     )
     assert "downloaded 1 file" in fetched.out
     assert (after.code, "to replace" in after.out) == (0, False)
