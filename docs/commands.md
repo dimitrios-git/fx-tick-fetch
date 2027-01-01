@@ -27,6 +27,21 @@ Options of `ticks` and `candles`:
 - `--allow-recent`: also fetch files whose last day is under 3 days old (see below).
 - `--refetch-absent`: ask the bucket again for files recorded as not in it.
 
+Options of `verify` with `--refetch`, which fetches again every file it finds changed in the
+bucket, damaged or missing on disk (of the files checked: a sample of 50 unless `--all`):
+
+- A version that changed is first copied to `.replaced/` in the store (see
+  [store.md](store.md)), and the run ends by saying how many of those files hold other records
+  and how many hold the same records packed differently.
+- `--max-mb N` (default 100) and `--jobs N` (default 4) work as they do for a fetch. Over the
+  cap nothing is copied or downloaded.
+- A file the bucket no longer lists is left as it is, and the exit code is 1.
+- `--offline` and `--refetch` cannot be given together.
+
+To keep a store up to date: fetch the new days, then run `verify --all --refetch`. A file
+recorded as not in the bucket is not among the files held, so `verify` does not ask about it:
+`--refetch-absent` on a fetch does.
+
 Options of `export`: `--timeframe`, `--side` (default BID), `--drop-flat` (leave out records
 with no trading), `--out FILE` (written whole or not at all; `-` is standard output),
 `--scale N` (see "Prices" in [caveats.md](caveats.md)).
@@ -41,7 +56,7 @@ folder named `~`.
 | Code | Meaning |
 |---|---|
 | 0 | Done. |
-| 1 | `verify` or `gaps` found something: a changed or damaged file, settled files not held. |
+| 1 | `verify` or `gaps` found something: a changed or damaged file, settled files not held. With `--refetch`, `verify` gives 1 only for what it could not replace. |
 | 2 | Wrong arguments (an empty `--dir`, reversed days), an output that cannot be written (`--out`, or a redirect onto a full disk), or any other expected failure; the message says which. |
 | 3 | Over `--max-mb` or `--max-listings`: nothing was downloaded. |
 | 4 | AWS or the network: no credentials, refused, no answer. |
@@ -59,8 +74,7 @@ folder named `~`.
   This is a safety margin chosen by this tool, not a Dukascopy rule. `--allow-recent` overrides
   it. A file that does not exist yet is not recorded as absent: it is asked for again next
   time. A file fetched early is kept like any other; if the bucket writes it again later,
-  `verify` is what tells you. To replace a held file, delete it from the store folder (it is
-  read-only: `rm -f`) and fetch its day, month or year again. `verify` leaves out a month's
+  `verify` is what tells you. `verify --refetch` replaces it. `verify` leaves out a month's
   file of daily candles once the year's file is held: from then on that one is read.
 - **`export` to standard output is not all-or-nothing.** A decode error halfway leaves the
   rows already written. `--out FILE` writes nothing on failure or Ctrl-C: no new file, and a

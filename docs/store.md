@@ -13,6 +13,8 @@ fx-tick-data/
   index.csv                         one line per decision
   requests.log                      one line per request
   instruments.txt                   the bucket's folder names, from `instruments`
+  .replaced/EURUSD/2024/00/15_ticks.bi5.0f3a9c1d2b4e
+                                    an older version of a file, from `verify --refetch`
   .lock                             held while a fetch runs
   .gitignore
 ```
@@ -95,10 +97,14 @@ What the log does not show:
   without that problem: it makes the old one writable first.
 - Two fetches on one store cannot run at once: the second stops and says so. The other
   commands do not wait for the lock: they never touch the index or a data file, they only add
-  lines to `requests.log` (and `instruments` replaces `instruments.txt` whole).
-- To replace a held file (one `verify` reports as changed in the bucket, or damaged), delete
-  it from the folder and fetch its day, month or year again: a file the index lists but the
-  folder lacks is fetched again.
+  lines to `requests.log` (and `instruments` replaces `instruments.txt` whole). `verify
+  --refetch` writes, and takes the lock like a fetch.
+- `verify --refetch` replaces a held file that changed in the bucket or is damaged. A file the
+  index lists but the folder lacks is also fetched again by `ticks` and `candles`.
+- `.replaced/` holds the versions that `verify --refetch` found changed, each under its own
+  key with the first 12 hex digits of its MD5 added, read-only. Nothing reads them and nothing
+  removes them: compare them, then delete the folder when you like. A damaged file is not
+  kept. No instrument's folder has a dot in its name.
 - Daily candles fetched while their year is running come as month files; once the year's own
   file is held, that one is read and the month files are not. `verify` leaves them out and
   says how many: a fetch of their days brings the year file, so they could not be replaced.

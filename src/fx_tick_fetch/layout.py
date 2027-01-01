@@ -235,6 +235,31 @@ def year_file_of(key: str) -> str | None:
     return f"{m[1]}/{m[2]}" if m else None
 
 
+def unit_of(key: str) -> Unit | None:
+    """The file a key names, or None for a key this tool does not write. The month in a key
+    counts from 00."""
+    parts = key.split("/")
+    name = parts[-1]
+    side = name.split("_")[0]
+    try:
+        y = int(parts[1])
+        if name.endswith("_ticks.bi5"):
+            u = tick_unit(parts[0], dt.date(y, int(parts[2]) + 1, int(side)))
+        elif name.endswith("_candles_min_1.bi5"):
+            u = minute_unit(parts[0], side, dt.date(y, int(parts[2]) + 1, int(parts[3])))
+        elif name.endswith("_candles_hour_1.bi5"):
+            u = hour_unit(parts[0], side, y, int(parts[2]) + 1)
+        elif len(parts) == 3:
+            u = day_unit_year(parts[0], side, y)
+        else:
+            u = day_unit_month(parts[0], side, y, int(parts[2]) + 1)
+    except (FetchError, ValueError, IndexError):
+        return None
+
+    # every other way a key can be wrong shows here: what was built is not that key
+    return u if u.key == key else None
+
+
 def month_files(unit: Unit, start: dt.date, end: dt.date) -> list[Unit]:
     """The month-level daily files that hold what a year-level one would, for the UTC days
     start..end: what to fetch when the bucket has no year file. An instrument that stopped

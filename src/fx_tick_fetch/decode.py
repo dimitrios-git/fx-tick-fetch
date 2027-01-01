@@ -88,6 +88,15 @@ def _decompress(data: bytes, max_raw: int, key: str) -> bytes:
     return raw
 
 
+def same_content(old: bytes, new: bytes, key: str) -> bool | None:
+    """Whether two versions of a file hold the same records, however they were packed. None
+    if either cannot be unpacked."""
+    try:
+        return _decompress(old, MAX_TICK_RAW, key) == _decompress(new, MAX_TICK_RAW, key)
+    except DecodeError:
+        return None
+
+
 def decode_candles(data: bytes, unit: Unit) -> list[CandleRow]:
     """A candle file (minute, hour or day; BID or ASK) as rows with times in ms since the epoch.
 
