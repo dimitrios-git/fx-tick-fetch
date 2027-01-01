@@ -62,9 +62,13 @@ stocks tried, `NVDAUSUSD` and `TSLAUSUSD`, give prices of the right size with `-
   match the listing. S3 gives a file uploaded in parts an ETag that is not an MD5: such a file
   would be checked by size only, and the run says how many there were. None of the files
   fetched while this was written had one.
-- **A volume can be below zero.** Three USD/JPY tick files of early 2008 hold such ticks
-  (4,156 of them), and one BID minute candle of the first of those days has one too. They are
-  Dukascopy's numbers: `export` writes them unchanged and says how many rows are affected.
+- **A volume can be below zero.** Some files of early 2008 hold such ticks and minute
+  candles: seen in `USDJPY`, `EURJPY` and `EURAUD`. They are Dukascopy's numbers: `export`
+  writes them unchanged and says how many rows are affected.
+- **The bucket's start dates are not where the data starts.** `info` prints the dates the
+  bucket keeps. Real data lies before several of them (a year of index ticks, for one), and
+  others are too early. To have a whole history, ask from some years before the date shown;
+  see [coverage.md](coverage.md).
 - **Published files are written again.** Dukascopy does not say whether files are ever
   corrected, but the bucket's own dates show rewrites: in the listings examined, years of tick
   files were last written in July 2026, and files of early November 2026 were written again

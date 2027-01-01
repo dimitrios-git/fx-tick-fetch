@@ -77,8 +77,9 @@ of six instruments):
 - **Year-level daily files** exist for **complete years only**: the current year has none.
   When a year's file first appears after the year ends is unknown: the files of 2023, 2024
   and 2025 all carry a modification time of 22 or 23 July 2026 (see the next bullet). For
-  USD/JPY (observed) a year before 2003 has only the year-level daily files (1986-2002), and
-  from 2003 a completed year has month files too.
+  USD/JPY (observed on 2026-12-10) a year before 2003 has only the year-level daily files
+  (1986-2002), and from 2003 a completed year has month files too. The whole listing of
+  2027-01-01 held month-level daily files of the years before 2003 as well.
 - **A year an instrument stopped in has no year-level file** (observed for one folder):
   `BAYGnDEEUR` has month-level daily files for January to July 2017, nothing after, and no
   year file for 2017, while its 2015 and 2016 year files exist. The year an instrument
@@ -277,19 +278,15 @@ and agree with the minute records (observed); whether hour-based files exist els
 bucket is unknown. The decoder refuses a file whose times run backwards or reach a full day; an
 old hour-based file whose times stay inside the first hour would not be caught.
 
-A volume can be below zero (observed): the USD/JPY tick files of 2008-01-30, 2008-02-06
-and 2008-02-13 hold 4,156 ticks with one, among their 787,310: the bid volume on the first two
-days (`-0.099999` on the first; `-0.699999`, `-0.599999` or `-0.199999` on the second), the ask
-volume on the third (`-0.099999` or `-0.024999`), each as `export` writes it. No other tick
-file in the whole histories of twenty instruments has one, and
-none there has a volume that is not a number or is infinite (79,669 files, 5.58 billion ticks,
-read in December 2026: [coverage.md](coverage.md)). One candle has one too: the BID minute of
-18:30 UTC on 2008-01-30
-(`USDJPY/2008/00/30/BID_candles_min_1.bi5`), volume `-11`, the only one in the 300,098,422
-candle records of twenty instruments read in December 2026. The four files' sizes and
-checksums matched the bucket's listing then. The decoder keeps such ticks and candles, and
-`export` writes them unchanged and says how many rows are affected. A volume that is not a
-number, or is infinite, is refused.
+A volume can be below zero (observed): nine tick files of early 2008 hold 71,159 ticks with
+one, three files each of `USDJPY` (2008-01-30, 02-06 and 02-13; 4,156 ticks), `EURJPY` (the
+same three days; 21,676) and `EURAUD` (2008-02-06, 02-07 and 02-13; 45,327). Four minute
+files of the same weeks hold 321 candles with one: `USDJPY` BID of 01-30 (one candle, volume
+`-11`), `EURJPY` ASK of 02-06, and `EURAUD` ASK of 02-06 and 02-13. No other file in the
+whole histories of fifty instruments has one, and none there has a volume that is not a
+number or is infinite (read on 2027-01-01: [coverage.md](coverage.md)). The decoder keeps
+such ticks and candles, and `export` writes them unchanged and says how many rows are
+affected. A volume that is not a number, or is infinite, is refused.
 
 ## `metadata/`
 
@@ -305,6 +302,10 @@ Not documented. Observed 2026-12-10 unless a bullet says otherwise.
   may be the same table for every instrument). The times are not always real: for `AAPLUSUSD`,
   `BTCUSD`, `NVDAUSUSD` and `TSLAUSUSD` the minute entry is 2000-01-01 00:00, years before
   their first tick in 2017 (observed), so `info` shows a first time the files do not bear out.
+  They can also be **later** than the files (observed 2027-01-01, from the whole listing of
+  fifty folders): `DEUIDXEUR` and four other indices state a first tick of 2013-01-01 and have
+  data from 2012-01-19, `EURUSD` states 1973-03-01 for daily candles and has them from
+  1972-05-23. The table is in [coverage.md](coverage.md).
 - `metadata/cachechange/<YYYY>/<MM>/<DD>.bi5`: small LZMA files dated the day they were written,
   naming an instrument (the one seen: EUR/USD) and time ranges. They look like the bucket's
   revision markers (inferred from their name and content); that published files are written
